@@ -29,6 +29,7 @@ import { resolveGhostFsSessionSnapshot } from '../../../desktop/src/main/maker-i
 import type { GhostGrantConfirmBridge } from '../../../desktop/src/main/cindy-brain/ghostGrantConfirmBridge.js';
 import { dataOwnerStorageKey } from '../../../desktop/src/main/dataOwnerPath.js';
 import { hostBlobStore, hostChatAttachments } from '../media-store.js';
+import { readDeviceLinkModelSelectionOrigin } from '../../../desktop/src/main/device-link/invoke-context.js';
 import type { createHostPluginRuntime } from './runtime.js';
 
 interface GatewayOptions {
@@ -42,7 +43,7 @@ interface GatewayOptions {
   fileConfirmation: GhostGrantConfirmBridge;
   requestHostPermission: CindyGhostsHostDeps['requestHostPermission'];
   pluginDevices: NonNullable<CindyGhostsHostDeps['pluginDevices']>;
-  cards: Pick<McpAppsServicePorts, 'writeMessage' | 'publishMessage' | 'request' | 'review' | 'send' | 'allowPendingPage'>;
+  cards: Pick<McpAppsServicePorts, 'writeMessage' | 'publishMessage' | 'request' | 'review' | 'send' | 'captureNewInput' | 'allowPendingPage'>;
   isProfileHeld?(): boolean;
   assertWritable?(): void;
 }
@@ -199,7 +200,8 @@ export function createHostPluginGateway(options: GatewayOptions) {
     },
     async invoke(caller: string, sessionId: string, input: unknown) {
       runtime.assertCurrent();
-      const result = await handleMcpAppOperation(host, caller, sessionId, input);
+      const result = await handleMcpAppOperation(host, caller, sessionId, input, undefined, undefined, undefined,
+        readDeviceLinkModelSelectionOrigin() === 'owner');
       runtime.assertCurrent(); return result;
     },
     async answerPluginCall(caller: string, sessionId: string, raw: unknown) {

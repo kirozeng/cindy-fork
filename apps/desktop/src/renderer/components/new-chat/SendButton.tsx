@@ -16,6 +16,7 @@ interface SendButtonProps {
   isStreaming?: boolean;
   highlighted?: boolean;
   ariaLabel?: string;
+  label?: string;
   action?: 'send' | 'save' | 'voice';
   companionVoice?: boolean;
   visualVariant?: 'default' | 'create-agent';
@@ -39,6 +40,7 @@ export const SendButton = forwardRef<HTMLButtonElement, SendButtonProps>(functio
     isStreaming = false,
     highlighted = false,
     ariaLabel,
+    label,
     action = 'send',
     companionVoice = false,
     alternateGlyph = null,
@@ -90,7 +92,7 @@ export const SendButton = forwardRef<HTMLButtonElement, SendButtonProps>(functio
       document.documentElement.removeEventListener('pointerleave', close);
     };
   }, [cookieBroken]);
-  const plainSend = christmasActive && action === 'send' && !isStreaming && !alternateGlyph && !highlighted;
+  const plainSend = christmasActive && action === 'send' && !label && !isStreaming && !alternateGlyph && !highlighted;
   const eligible = plainSend && !disabled;
   const [wreathHeld, setWreathHeld] = useState(false);
   useEffect(() => {
@@ -246,12 +248,13 @@ export const SendButton = forwardRef<HTMLButtonElement, SendButtonProps>(functio
       className={cn(
         'composer-send relative flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chat-input-bg)]',
+        label && 'w-auto whitespace-nowrap px-3 text-12',
         companionVoice && 'group/composer-action',
         disabled && 'cursor-not-allowed',
         disabled && !isStreaming && 'opacity-40',
       )}
       aria-label={
-        ariaLabel ??
+        ariaLabel ?? label ??
         (isStreaming
           ? t('newChat.sendButton.stop')
           : isVoice
@@ -291,7 +294,8 @@ export const SendButton = forwardRef<HTMLButtonElement, SendButtonProps>(functio
       {plainSend && (starPose !== 'closed' ? (
         starPose !== 'away' && <i className="ws-star-click" data-spray={starPose === 'spraying' || undefined} data-restored={starPose === 'restored' || undefined} aria-hidden="true" />
       ) : (giftOpen || cookieBroken || wreathHeld || (!settling && !disabled)) && <WinterSendArt glyph={winterGlyph} />)}
-      <span className="relative grid h-4 w-4 place-items-center" aria-hidden>
+      {label && <span className="relative text-[var(--send-btn-icon)]">{label}</span>}
+      <span className={cn('relative grid h-4 w-4 place-items-center', label && 'hidden')} aria-hidden>
         {companionVoice && (
           <span
             className={cn(
