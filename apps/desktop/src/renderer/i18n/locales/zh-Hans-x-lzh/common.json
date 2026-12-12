@@ -2499,8 +2499,17 @@
       "title": "仪容",
       "modeLabel": "显示之式",
       "limitedAppearance": {
-        "label": "特效",
-        "toggleAria": "启闭特效"
+        "label": "界面之效",
+        "mascot": "节庆之猫",
+        "options": {
+          "off": "无",
+          "christmas": "圣诞白雪"
+        },
+        "menu": {
+          "hideMascot": "隐节庆之猫",
+          "closeAll": "悉关之效",
+          "openSettings": "往外观之设"
+        }
       },
       "appIcon": {
         "label": "Dock 之标",
@@ -2657,9 +2666,6 @@
           "cindy-window": "Cindy · 倚窗相伴",
           "cindy-studio": "Cindy · 未来工坊",
           "cindy-dream": "Cindy · 梦中远游",
-          "cindy-xmas-beat": "Cindy · 圣诞清拍",
-          "cindy-xmas-cuddle": "Cindy · 暖冬狸伴",
-          "cindy-xmas-eve": "Cindy · 良宵灯火",
           "cindy-whisper": "Cindy · 私语",
           "cindy-night-glance": "Cindy · 夜阑回眸",
           "cindy-scarlet-stroll": "Cindy · 赤夜缓步",

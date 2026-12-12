@@ -2585,8 +2585,17 @@
       "title": "Apparence",
       "modeLabel": "Mode d'apparence",
       "limitedAppearance": {
-        "label": "Effets",
-        "toggleAria": "Activer ou désactiver les effets"
+        "label": "Effets d’interface",
+        "mascot": "Chat festif",
+        "options": {
+          "off": "Aucun",
+          "christmas": "Noël blanc"
+        },
+        "menu": {
+          "hideMascot": "Masquer le chat",
+          "closeAll": "Tout désactiver",
+          "openSettings": "Ouvrir les réglages d’apparence"
+        }
       },
       "appIcon": {
         "label": "Icône du Dock",
@@ -2743,9 +2752,6 @@
           "cindy-window": "Cindy · Compagne à la fenêtre",
           "cindy-studio": "Cindy · Atelier du futur",
           "cindy-dream": "Cindy · Voyage onirique",
-          "cindy-xmas-beat": "Cindy · Rythme de Noël",
-          "cindy-xmas-cuddle": "Cindy · Douceur d’hiver",
-          "cindy-xmas-eve": "Cindy · Veillée étoilée",
           "cindy-whisper": "Cindy · Murmure",
           "cindy-night-glance": "Cindy · Regard nocturne",
           "cindy-scarlet-stroll": "Cindy · Promenade écarlate",

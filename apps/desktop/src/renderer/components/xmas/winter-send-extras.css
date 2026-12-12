@@ -15,10 +15,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .ws-star-click:not([data-restored]) {
     --star-opening: 1500ms;
-    animation: ws-star-present var(--star-opening) steps(1, end) 1;
+    animation: ws-star-present var(--star-opening) steps(1, end) 1,
+               ws-star-pop 680ms cubic-bezier(.33, 0, .3, 1) both;
   }
   .composer-send:hover > .ws-star-click[data-spray] {
     animation: ws-star-present var(--star-opening) steps(1, end) 1,
+               ws-star-pop 680ms cubic-bezier(.33, 0, .3, 1) both,
                ws-star-spray 1500ms steps(1, end) var(--star-opening) infinite;
   }
   .composer-send:is(:hover, :focus-visible, :active) .ws-star-gift {
@@ -34,6 +36,13 @@
   0%, 86%, 100% { background-position-x: 80%; }
   10%, 63% { background-position-x: 70%; }
   28% { background-position-x: 60%; }
+}
+@keyframes ws-star-pop {
+  0%, 100% { transform: none; }
+  14% { transform: translateY(.7px) scale(1.06, .9); }
+  34% { transform: translateY(-1.3px) scale(.95, 1.08); }
+  54% { transform: translateY(.2px) scale(1.025, .975); }
+  76% { transform: translateY(-.15px) scale(.995, 1.008); }
 }
 @keyframes ws-star-present {
   0% { background-position-x: 0%; }

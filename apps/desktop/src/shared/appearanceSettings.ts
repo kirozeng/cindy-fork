@@ -95,9 +95,6 @@ export const APPEARANCE_LIMITS = {
 
 export const SELECTABLE_WALLPAPER_IDS = [
   'none',
-  'cindy-xmas-beat',
-  'cindy-xmas-cuddle',
-  'cindy-xmas-eve',
   'cindy-whisper',
   'cindy-night-glance',
   'cindy-scarlet-stroll',

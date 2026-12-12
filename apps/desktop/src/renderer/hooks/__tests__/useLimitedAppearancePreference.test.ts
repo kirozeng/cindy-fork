@@ -8,6 +8,7 @@ import {
   getLimitedAppearancePreference,
   resolveSeasonalLimitedAppearance,
   useActiveLimitedAppearance,
+  useLimitedAppearanceMascot,
   useLimitedAppearancePreference,
 } from '../useLimitedAppearancePreference';
 
@@ -23,28 +24,41 @@ describe('useLimitedAppearancePreference', () => {
     vi.useRealTimers();
   });
 
-  it('defaults to on without writing a storage override', () => {
+  it('defaults to christmas without writing a storage override', () => {
     const { result } = renderHook(() => useLimitedAppearancePreference());
-    expect(result.current.preference).toBe('on');
-    expect(result.current.enabled).toBe(true);
-    expect(result.current.isCustomized).toBe(false);
+    expect(result.current.preference).toBe('christmas');
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('persists off override and removes it when toggled back to on', () => {
+  it('persists off override and removes it when christmas is chosen again', () => {
     const { result } = renderHook(() => useLimitedAppearancePreference());
     act(() => result.current.setPreference('off'));
     expect(result.current.preference).toBe('off');
-    expect(result.current.enabled).toBe(false);
-    expect(result.current.isCustomized).toBe(true);
     expect(localStorage.getItem(KEY)).toBe('off');
     expect(getLimitedAppearancePreference()).toBe('off');
 
-    act(() => result.current.setPreference('on'));
-    expect(result.current.preference).toBe('on');
-    expect(result.current.enabled).toBe(true);
-    expect(result.current.isCustomized).toBe(false);
+    act(() => result.current.setPreference('christmas'));
+    expect(result.current.preference).toBe('christmas');
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('restores both defaults after another window clears local storage', () => {
+    localStorage.setItem(KEY, 'off');
+    localStorage.setItem('appearance.limitedAppearanceMascot', 'off');
+    _resetLimitedAppearancePreferenceForTests();
+
+    const preference = renderHook(() => useLimitedAppearancePreference());
+    const mascot = renderHook(() => useLimitedAppearanceMascot());
+    expect(preference.result.current.preference).toBe('off');
+    expect(mascot.result.current.shown).toBe(false);
+
+    act(() => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }));
+    });
+
+    expect(preference.result.current.preference).toBe('christmas');
+    expect(mascot.result.current.shown).toBe(true);
   });
 
   it('resolves seasonal theme by date and respects the user toggle', () => {
@@ -62,7 +76,7 @@ describe('useLimitedAppearancePreference', () => {
     act(() => pref.result.current.setPreference('off'));
     expect(active.result.current).toBeNull();
 
-    act(() => pref.result.current.setPreference('on'));
+    act(() => pref.result.current.setPreference('christmas'));
     expect(active.result.current).toBe('christmas');
   });
 

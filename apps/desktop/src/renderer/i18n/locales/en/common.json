@@ -2537,8 +2537,17 @@
       "title": "Appearance",
       "modeLabel": "Appearance Mode",
       "limitedAppearance": {
-        "label": "Effects",
-        "toggleAria": "Toggle effects"
+        "label": "Interface effects",
+        "mascot": "Holiday cat",
+        "options": {
+          "off": "None",
+          "christmas": "White Christmas"
+        },
+        "menu": {
+          "hideMascot": "Hide cat",
+          "closeAll": "Turn everything off",
+          "openSettings": "Open appearance settings"
+        }
       },
       "appIcon": {
         "label": "Dock icon",
@@ -2695,9 +2704,6 @@
           "cindy-window": "Cindy · Window Companion",
           "cindy-studio": "Cindy · Future Atelier",
           "cindy-dream": "Cindy · Dream Voyage",
-          "cindy-xmas-beat": "Cindy · Holiday Beat",
-          "cindy-xmas-cuddle": "Cindy · Cozy Companion",
-          "cindy-xmas-eve": "Cindy · Silent Eve",
           "cindy-whisper": "Cindy · Whisper",
           "cindy-night-glance": "Cindy · Night Glance",
           "cindy-scarlet-stroll": "Cindy · Scarlet Stroll",

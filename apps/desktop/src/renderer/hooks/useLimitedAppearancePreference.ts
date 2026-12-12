@@ -1,173 +1,160 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-export type LimitedAppearancePreference = 'on' | 'off';
+export type LimitedAppearanceEffect = 'christmas';
 
-export type LimitedAppearanceTheme = 'christmas' | null;
+export type LimitedAppearanceTheme = LimitedAppearanceEffect | null;
 
-interface SeasonalWindow {
-  id: Exclude<LimitedAppearanceTheme, null>;
-  startMonth: number;
-  startDay: number;
-  endMonth: number;
-  endDay: number;
-}
+export type LimitedAppearancePreference = 'off' | LimitedAppearanceEffect;
 
-const SEASONAL_WINDOWS: readonly SeasonalWindow[] = [
-  { id: 'christmas', startMonth: 12, startDay: 1, endMonth: 12, endDay: 31 },
+const SEASONS: readonly { id: LimitedAppearanceEffect; from: number; to: number }[] = [
+  { id: 'christmas', from: 1201, to: 1231 },
 ];
 
 const STORAGE_KEY = 'appearance.limitedAppearancePreference';
-const DEFAULT_PREFERENCE: LimitedAppearancePreference = 'on';
+const MASCOT_KEY = 'appearance.limitedAppearanceMascot';
+const DEFAULT_PREFERENCE: LimitedAppearancePreference = 'christmas';
 
-function parsePreference(raw: string | null): LimitedAppearancePreference | null {
-  return raw === 'on' || raw === 'off' ? raw : null;
-}
-
-function clearDefaultOverride(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-  }
-}
-
-let memoryValue: LimitedAppearancePreference | null = null;
-
-export function getLimitedAppearancePreference(): LimitedAppearancePreference {
-  if (memoryValue !== null) return memoryValue;
-  try {
-    const parsed = parsePreference(localStorage.getItem(STORAGE_KEY));
-    if (parsed === DEFAULT_PREFERENCE) {
-      clearDefaultOverride();
-      return (memoryValue = DEFAULT_PREFERENCE);
-    }
-    if (parsed) return (memoryValue = parsed);
-  } catch {
-  }
-  return DEFAULT_PREFERENCE;
-}
-
-const listeners = new Set<() => void>();
-let storageSubscribed = false;
-
-function notifyListeners(): void {
-  listeners.forEach((fn) => fn());
-}
-
-function onStorage(e: StorageEvent): void {
-  if (e.key !== STORAGE_KEY) return;
-  const parsed = parsePreference(e.newValue);
-  if (parsed === DEFAULT_PREFERENCE) clearDefaultOverride();
-  memoryValue = parsed ?? DEFAULT_PREFERENCE;
-  notifyListeners();
-}
-
-export function subscribeLimitedAppearancePreference(listener: () => void): () => void {
-  listeners.add(listener);
-  if (!storageSubscribed && typeof window !== 'undefined') {
-    window.addEventListener('storage', onStorage);
-    storageSubscribed = true;
-  }
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0 && storageSubscribed && typeof window !== 'undefined') {
-      window.removeEventListener('storage', onStorage);
-      storageSubscribed = false;
-    }
-  };
-}
-
-export function setLimitedAppearancePreference(next: LimitedAppearancePreference): void {
-  memoryValue = next;
-  try {
-    if (next === DEFAULT_PREFERENCE) {
-      localStorage.removeItem(STORAGE_KEY);
-    } else {
-      localStorage.setItem(STORAGE_KEY, next);
-    }
-  } catch {
-  }
-  notifyListeners();
+function parsePreference(raw: string | null): LimitedAppearancePreference {
+  return raw === 'off' || raw === 'christmas' ? raw : DEFAULT_PREFERENCE;
 }
 
 export function resolveSeasonalLimitedAppearance(now: Date = new Date()): LimitedAppearanceTheme {
-  const month = now.getMonth() + 1;
-  const day = now.getDate();
-  const code = month * 100 + day;
-  for (const win of SEASONAL_WINDOWS) {
-    const start = win.startMonth * 100 + win.startDay;
-    const end = win.endMonth * 100 + win.endDay;
-    if (start <= end ? code >= start && code <= end : code >= start || code <= end) {
-      return win.id;
+  const day = (now.getMonth() + 1) * 100 + now.getDate();
+  const season = SEASONS.find(({ from, to }) => (from <= to ? day >= from && day <= to : day >= from || day <= to));
+  return season?.id ?? null;
+}
+
+let preference: LimitedAppearancePreference | null = null;
+let mascot: boolean | null = null;
+let seasonal: LimitedAppearanceTheme = null;
+let midnightTimer: number | undefined;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  listeners.forEach((listener) => listener());
+}
+
+export function getLimitedAppearancePreference(): LimitedAppearancePreference {
+  if (preference === null) {
+    try {
+      preference = parsePreference(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      preference = DEFAULT_PREFERENCE;
     }
   }
-  return null;
+  return preference;
 }
 
-function msUntilNextLocalMidnight(now: Date): number {
-  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-  return Math.max(1000, nextMidnight.getTime() - now.getTime());
+function persist(key: string, value: string | null): boolean {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function useLimitedAppearancePreference(): {
-  preference: LimitedAppearancePreference;
-  enabled: boolean;
-  setPreference: (next: LimitedAppearancePreference) => void;
-  isCustomized: boolean;
-} {
-  const [preference, setState] = useState<LimitedAppearancePreference>(
-    getLimitedAppearancePreference,
+export function setLimitedAppearancePreference(next: LimitedAppearancePreference): void {
+  preference = next;
+  persist(STORAGE_KEY, next === DEFAULT_PREFERENCE ? null : next);
+  emit();
+}
+
+export function getLimitedAppearanceMascot(): boolean {
+  if (mascot === null) {
+    try {
+      mascot = localStorage.getItem(MASCOT_KEY) !== 'off';
+    } catch {
+      mascot = true;
+    }
+  }
+  return mascot;
+}
+
+export function setLimitedAppearanceMascot(next: boolean): void {
+  mascot = next;
+  persist(MASCOT_KEY, next ? null : 'off');
+  emit();
+}
+
+function getSeasonal(): LimitedAppearanceTheme {
+  return listeners.size ? seasonal : resolveSeasonalLimitedAppearance();
+}
+
+export function getActiveLimitedAppearance(): LimitedAppearanceTheme {
+  const current = getSeasonal();
+  return current !== null && getLimitedAppearancePreference() === current ? current : null;
+}
+
+function refreshSeason(): void {
+  const now = new Date();
+  const next = resolveSeasonalLimitedAppearance(now);
+  window.clearTimeout(midnightTimer);
+  midnightTimer = window.setTimeout(
+    refreshSeason,
+    Math.max(1000, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1).getTime() - now.getTime()),
   );
+  if (next === seasonal) return;
+  seasonal = next;
+  emit();
+}
 
-  useEffect(() => {
-    const sync = () => setState(getLimitedAppearancePreference());
-    return subscribeLimitedAppearancePreference(sync);
-  }, []);
+function onStorage(event: StorageEvent): void {
+  if (event.key === null) {
+    preference = parsePreference(null);
+    mascot = true;
+  } else if (event.key === STORAGE_KEY) preference = parsePreference(event.newValue);
+  else if (event.key === MASCOT_KEY) mascot = event.newValue !== 'off';
+  else return;
+  emit();
+}
 
-  const setPreference = useCallback((next: LimitedAppearancePreference) => {
-    setLimitedAppearancePreference(next);
-  }, []);
+function onVisibility(): void {
+  if (!document.hidden) refreshSeason();
+}
 
-  return {
-    preference,
-    enabled: preference === 'on',
-    setPreference,
-    isCustomized: preference !== DEFAULT_PREFERENCE,
+function stopWatching(): void {
+  window.clearTimeout(midnightTimer);
+  window.removeEventListener('storage', onStorage);
+  document.removeEventListener('visibilitychange', onVisibility);
+}
+
+export function subscribeLimitedAppearance(listener: () => void): () => void {
+  if (!listeners.size) {
+    seasonal = resolveSeasonalLimitedAppearance();
+    refreshSeason();
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) stopWatching();
   };
 }
 
+export function useLimitedAppearancePreference() {
+  const current = useSyncExternalStore(subscribeLimitedAppearance, getLimitedAppearancePreference);
+  return { preference: current, setPreference: setLimitedAppearancePreference };
+}
+
+export function useLimitedAppearanceMascot() {
+  const shown = useSyncExternalStore(subscribeLimitedAppearance, getLimitedAppearanceMascot);
+  return { shown, setShown: setLimitedAppearanceMascot };
+}
+
+export function useSeasonalLimitedAppearance(): LimitedAppearanceTheme {
+  return useSyncExternalStore(subscribeLimitedAppearance, getSeasonal);
+}
+
 export function useActiveLimitedAppearance(): LimitedAppearanceTheme {
-  const { enabled } = useLimitedAppearancePreference();
-  const [seasonal, setSeasonal] = useState<LimitedAppearanceTheme>(() =>
-    resolveSeasonalLimitedAppearance(),
-  );
-
-  useEffect(() => {
-    if (!enabled) return;
-    let timer: number | undefined;
-    const refresh = () => {
-      setSeasonal(resolveSeasonalLimitedAppearance());
-      if (timer !== undefined) window.clearTimeout(timer);
-      timer = window.setTimeout(refresh, msUntilNextLocalMidnight(new Date()));
-    };
-    const onVisibility = () => {
-      if (!document.hidden) refresh();
-    };
-    refresh();
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      if (timer !== undefined) window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [enabled]);
-
-  return enabled ? seasonal : null;
+  return useSyncExternalStore(subscribeLimitedAppearance, getActiveLimitedAppearance);
 }
 
 export function _resetLimitedAppearancePreferenceForTests(): void {
-  memoryValue = null;
+  preference = null;
+  mascot = null;
   listeners.clear();
-  if (storageSubscribed && typeof window !== 'undefined') {
-    window.removeEventListener('storage', onStorage);
-    storageSubscribed = false;
-  }
+  stopWatching();
 }

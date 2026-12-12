@@ -2585,8 +2585,17 @@
       "title": "Apariencia",
       "modeLabel": "Modo de apariencia",
       "limitedAppearance": {
-        "label": "Efectos",
-        "toggleAria": "Activar o desactivar efectos"
+        "label": "Efectos de la interfaz",
+        "mascot": "Gato festivo",
+        "options": {
+          "off": "Ninguno",
+          "christmas": "Navidad blanca"
+        },
+        "menu": {
+          "hideMascot": "Ocultar gato",
+          "closeAll": "Desactivar todo",
+          "openSettings": "Abrir ajustes de apariencia"
+        }
       },
       "appIcon": {
         "label": "Icono del Dock",
@@ -2743,9 +2752,6 @@
           "cindy-window": "Cindy · Amigo de ventana",
           "cindy-studio": "Cindy · Atelier del Futuro",
           "cindy-dream": "Cindy · Viaje de ensueño",
-          "cindy-xmas-beat": "Cindy · Ritmo navideño",
-          "cindy-xmas-cuddle": "Cindy · Calidez invernal",
-          "cindy-xmas-eve": "Cindy · Noche de paz",
           "cindy-whisper": "Cindy · Susurro",
           "cindy-night-glance": "Cindy · Mirada nocturna",
           "cindy-scarlet-stroll": "Cindy · Paseo Escarlata",

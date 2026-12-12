@@ -1,6 +1,8 @@
 import { holdWinterFeedback } from './winterDetachedFeedback';
 import { winterReducedMotion } from './winterReducedMotion';
 
+const FEEDBACK_MAX_MS = 1_800;
+
 export function finishGiftIfComposerReplaced(button: HTMLButtonElement, fromHover: boolean) {
   const doc = button.ownerDocument;
   const win = doc.defaultView;
@@ -28,10 +30,8 @@ export function finishGiftIfComposerReplaced(button: HTMLButtonElement, fromHove
       release();
     };
     const release = holdWinterFeedback(cleanup);
-    if (!hoverBurst) {
-      const timer = win.setTimeout(cleanup, 1800);
-      signal.addEventListener('abort', () => win.clearTimeout(timer), { once: true });
-    }
+    const timer = win.setTimeout(cleanup, FEEDBACK_MAX_MS);
+    signal.addEventListener('abort', () => win.clearTimeout(timer), { once: true });
     doc.addEventListener('pointermove', event => {
       if (event.clientX < rect.left || event.clientX >= rect.right || event.clientY < rect.top || event.clientY >= rect.bottom) cleanup();
     }, { passive: true, signal });

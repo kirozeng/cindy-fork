@@ -2537,8 +2537,17 @@
       "title": "Darstellung",
       "modeLabel": "Darstellungsmodus",
       "limitedAppearance": {
-        "label": "Effekte",
-        "toggleAria": "Effekte umschalten"
+        "label": "Oberflächeneffekte",
+        "mascot": "Festtagskatze",
+        "options": {
+          "off": "Keine",
+          "christmas": "Weiße Weihnacht"
+        },
+        "menu": {
+          "hideMascot": "Katze ausblenden",
+          "closeAll": "Alles ausschalten",
+          "openSettings": "Zu den Darstellungseinstellungen"
+        }
       },
       "appIcon": {
         "label": "Dock-Symbol",
@@ -2695,9 +2704,6 @@
           "cindy-window": "Cindy · Begleitung am Fenster",
           "cindy-studio": "Cindy · Zukunftsatelier",
           "cindy-dream": "Cindy · Traumreise",
-          "cindy-xmas-beat": "Cindy · Festtagsbeat",
-          "cindy-xmas-cuddle": "Cindy · Winterwärme",
-          "cindy-xmas-eve": "Cindy · Stille Nacht",
           "cindy-whisper": "Cindy · Flüstern",
           "cindy-night-glance": "Cindy · Nächtlicher Blick",
           "cindy-scarlet-stroll": "Cindy · Scharlachroter Spaziergang",

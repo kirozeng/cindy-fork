@@ -108,6 +108,12 @@
   92% { transform: translateY(calc(var(--land) - 1.35%)) rotate(1deg) scale(1); animation-timing-function: ease-in-out; }
   100% { opacity: var(--land-opacity, 1); transform: translateY(var(--land)) rotate(0) scale(1); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .composer-send.composer-send[data-winter-finishing] > :is(.winter-send-art, .ws-star-click) {
+    opacity: 0;
+    transition: opacity 180ms ease-in var(--winter-finish-in, 0ms);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .winter-send-art { transform: none; transition: none; }
   [data-gift-open] .ws-gift-lid { transform: translate(2.1%,-1.2%) rotate(20deg); }

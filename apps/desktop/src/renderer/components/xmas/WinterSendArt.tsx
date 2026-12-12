@@ -1,6 +1,23 @@
 import './winter-send.css';
 
+import cookieSnapSprite from './assets/winter-cookie-snap.webp';
+import giftSprite from './assets/winter-gift-layers.webp';
+import sendSprite from './assets/winter-send-layers.webp';
+import starGiftSprite from './assets/winter-star-gift.webp';
 import { WinterStarGift } from './WinterSendExtras';
+
+let warmSprites: HTMLImageElement[] | null = null;
+
+export function warmWinterSendArt() {
+  if (warmSprites || typeof Image === 'undefined') return;
+  warmSprites = [sendSprite, giftSprite, starGiftSprite, cookieSnapSprite].map(src => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    img.decode?.().catch(() => undefined);
+    return img;
+  });
+}
 
 export const winterGlyphs = ['cookie', 'wreath', 'gift', 'star-gift'] as const;
 export type WinterGlyph = (typeof winterGlyphs)[number];

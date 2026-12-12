@@ -2499,8 +2499,17 @@
       "title": "外観",
       "modeLabel": "表示モード",
       "limitedAppearance": {
-        "label": "エフェクト",
-        "toggleAria": "エフェクトを切り替え"
+        "label": "画面エフェクト",
+        "mascot": "ホリデーの猫",
+        "options": {
+          "off": "なし",
+          "christmas": "ホワイトクリスマス"
+        },
+        "menu": {
+          "hideMascot": "猫を非表示",
+          "closeAll": "すべてオフ",
+          "openSettings": "外観設定を開く"
+        }
       },
       "appIcon": {
         "label": "Dock アイコン",
@@ -2657,9 +2666,6 @@
           "cindy-window": "Cindy · 窓辺のひととき",
           "cindy-studio": "Cindy · 未来のアトリエ",
           "cindy-dream": "Cindy · 夢の旅",
-          "cindy-xmas-beat": "Cindy · 聖夜のビート",
-          "cindy-xmas-cuddle": "Cindy · 冬日のぬくもり",
-          "cindy-xmas-eve": "Cindy · 聖夜の灯り",
           "cindy-whisper": "Cindy · ささやき",
           "cindy-night-glance": "Cindy · 夜のまなざし",
           "cindy-scarlet-stroll": "Cindy · 赤い夜の散歩",

@@ -174,7 +174,7 @@ export const appearanceSettings = defineSettings({
     tab: 'appearance',
     targetId: 'settings-search-settings-appearance-limitedAppearance-label',
     titleKey: 'settings.appearance.limitedAppearance.label',
-    aliases: ['特效', '限定外观', '节日主题', '节日外观', '季节主题', '圣诞', 'effects', 'seasonal', 'holiday'],
+    aliases: ['界面特效', '特效', '限定外观', '节日外观', '圣诞', '白雪', '下雪', '猫咪', '小猫', 'effects', 'snow', 'holiday', 'cat'],
     sectionKey: 'settings.appearance.themeLabel',
   },
   appIcon: {

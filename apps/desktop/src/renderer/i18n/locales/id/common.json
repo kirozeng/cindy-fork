@@ -2534,8 +2534,17 @@
       "title": "Tampilan",
       "modeLabel": "Mode tampilan",
       "limitedAppearance": {
-        "label": "Efek",
-        "toggleAria": "Aktifkan atau nonaktifkan efek"
+        "label": "Efek antarmuka",
+        "mascot": "Kucing liburan",
+        "options": {
+          "off": "Tidak ada",
+          "christmas": "Natal bersalju"
+        },
+        "menu": {
+          "hideMascot": "Sembunyikan kucing",
+          "closeAll": "Matikan semua",
+          "openSettings": "Buka pengaturan tampilan"
+        }
       },
       "appIcon": {
         "label": "Ikon Dock",
@@ -2692,9 +2701,6 @@
           "cindy-window": "Cindy · Sahabat di Jendela",
           "cindy-studio": "Cindy · Studio Masa Depan",
           "cindy-dream": "Cindy · Jelajah Mimpi",
-          "cindy-xmas-beat": "Cindy · Irama Natal",
-          "cindy-xmas-cuddle": "Cindy · Hangatnya Musim Dingin",
-          "cindy-xmas-eve": "Cindy · Malam Natal",
           "cindy-whisper": "Cindy · Bisikan",
           "cindy-night-glance": "Cindy · Lirikan Malam",
           "cindy-scarlet-stroll": "Cindy · Langkah Malam Merah",

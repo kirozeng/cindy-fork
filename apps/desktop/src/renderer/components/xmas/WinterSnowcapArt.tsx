@@ -1,15 +1,18 @@
-import type { Editor } from '@tiptap/react';
 import { useEffect, useRef } from 'react';
 import { loadSnowAtlas, makeSnowPainter, SNOW_TOTAL_SECONDS } from './winterSnowcapEngine';
 import { makeSnowTapPainter, pressSnow, sameScoop, SNOW_TAP_MS, type SnowTap } from './winterSnowTap';
-
 import { snowPuff } from './winterSnowPuff';
 import { winterReducedMotion } from './winterReducedMotion';
 import { watchWinterWindowShown } from './winterWindowShown';
+import type { WinterTyping } from './winterTyping';
+import { WINTER_CAT_IMPACT, type WinterCatImpact } from './winterCatCarry';
 
-export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
+const ACCUMULATE_MS = 250;
+const DUSTING_SECONDS = 30;
+let accumulated = 0;
+
+export function WinterSnowcapArt({ typing }: { typing: WinterTyping | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const trailRef = useRef<HTMLSpanElement>(null);
   const puffRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -20,22 +23,12 @@ export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
     if (!ctx || !baseCtx) return;
     const drawSnowTap = makeSnowTapPainter();
     const motion = winterReducedMotion(window);
-    const view = watchWinterWindowShown(() => visibility());
+    const view = watchWinterWindowShown(() => { if (view.shown()) start(); else pause(); });
     const scope = canvas.closest('.winter-panel') ?? canvas.parentElement?.parentElement?.parentElement;
-    let disposed = false, elapsed = motion.matches ? SNOW_TOTAL_SECONDS : 0;
+    let disposed = false, elapsed = motion.matches ? SNOW_TOTAL_SECONDS : accumulated;
     let since: number | null = null;
     const taps: SnowTap[] = [];
-    let raf = 0, previous = -Infinity, w = 0, h = 0;
-    const composer = editor && !editor.isDestroyed ? editor.view.dom : null;
-    const draftLength = () => editor && !editor.isDestroyed ? editor.getText().trim().length : 0;
-    let length = draftLength();
-    const updateTrail = (next: number, returning: boolean) => {
-      const trail = trailRef.current;
-      if (!trail) return;
-      trail.toggleAttribute('data-returning', returning);
-      trail.style.opacity = String(Math.max(0, 1 - next / 18));
-    };
-    updateTrail(length, false);
+    let raf = 0, timer = 0, previous = -Infinity, w = 0, h = 0;
     let lastPuff = -Infinity, inputFrame = 0;
     let cornerRadius = 0;
     let painter: ReturnType<typeof makeSnowPainter> | undefined;
@@ -43,11 +36,9 @@ export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
     const render = (now: number, force = false) => {
       if (!painter || !w || !h) return;
       const seconds = nowAt(now), settled = seconds === SNOW_TOTAL_SECONDS;
-      const baseChanged = force || (!settled && now - previous >= 100) || (settled && since !== null);
+      const baseChanged = force || (!settled && now - previous >= ACCUMULATE_MS) || (settled && since !== null);
       if (baseChanged) {
-        const dusting = 30;
-        painter(baseCtx, w, h, dusting + seconds * (1 - dusting / SNOW_TOTAL_SECONDS), cornerRadius);
-        canvas.dataset.snowTime = seconds.toFixed(2);
+        painter(baseCtx, w, h, DUSTING_SECONDS + seconds * (1 - DUSTING_SECONDS / SNOW_TOTAL_SECONDS), cornerRadius);
         previous = now;
       }
       if (settled) { elapsed = SNOW_TOTAL_SECONDS; since = null; }
@@ -55,16 +46,37 @@ export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
       for (let i = taps.length - 1; i >= 0; i--) if (now - taps[i].at >= SNOW_TAP_MS) taps.splice(i, 1);
       if (baseChanged || wasTapping) drawSnowTap(ctx, baseCtx, w, taps, now, baseChanged);
     };
+    const schedule = () => {
+      if (raf) return;
+      if (taps.length) {
+        window.clearTimeout(timer); timer = 0;
+        raf = requestAnimationFrame(tick);
+      } else if (since !== null && !timer) {
+        timer = window.setTimeout(() => { timer = 0; if (!raf) raf = requestAnimationFrame(tick); }, ACCUMULATE_MS);
+      }
+    };
     const tick = (now: number) => {
       raf = 0;
       if (disposed || !view.shown() || motion.matches) return;
       render(now);
-      if (since !== null || taps.length) raf = requestAnimationFrame(tick);
+      schedule();
     };
     const start = () => {
       if (!painter || disposed || !view.shown() || motion.matches) return;
       if (elapsed < SNOW_TOTAL_SECONDS && since === null) since = performance.now();
-      if (!raf && (since !== null || taps.length)) raf = requestAnimationFrame(tick);
+      schedule();
+    };
+    const halt = () => {
+      elapsed = nowAt(performance.now()); since = null;
+      accumulated = Math.max(accumulated, elapsed);
+      cancelAnimationFrame(inputFrame); inputFrame = 0;
+      cancelAnimationFrame(raf); raf = 0;
+      window.clearTimeout(timer); timer = 0;
+    };
+    const pause = () => {
+      halt();
+      taps.length = 0; puffRef.current?.replaceChildren();
+      render(performance.now(), true);
     };
     const size = () => {
       const r = canvas.getBoundingClientRect(); w = r.width; h = r.height;
@@ -102,19 +114,35 @@ export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
       if (puffRef.current && surface < canvas.height) snowPuff(puffRef.current, u, surface * r.height / canvas.height, bite);
       start();
     };
+    const onCat = (event: Event) => {
+      const { kind, clientX, strength } = (event as CustomEvent<WinterCatImpact>).detail;
+      if (!painter || motion.matches || !view.shown() || !puffRef.current) return;
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height || clientX < r.left || clientX >= r.right) return;
+      const u = (clientX - r.left) / r.width;
+      const column = ctx.getImageData(Math.floor(u * canvas.width), 0, 1, canvas.height).data;
+      let surface = 0;
+      while (surface < canvas.height && column[surface * 4 + 3] < 9) surface++;
+      if (surface >= canvas.height) return;
+      if (kind === 'land') {
+        const now = performance.now(), paw = 9 / r.width;
+        for (const at of [u - paw, u + paw]) if (at > 0 && at < 1) pressSnow(taps, at, now, r.width);
+        start();
+      }
+      snowPuff(puffRef.current, u, surface * r.height / canvas.height, strength, kind);
+    };
     const shed = () => {
-      if (!composer || !painter || !w || !h || !view.shown() || motion.matches) return;
+      if (!painter || !w || !h || !view.shown() || motion.matches) return;
+      const caret = typing?.caretLeft();
+      if (caret == null) return;
       const now = performance.now();
-      if (!editor || editor.isDestroyed || !editor.isFocused) return;
-      const caret = editor.view.coordsAtPos(editor.state.selection.head);
       const rim = canvas.getBoundingClientRect();
-      const center = Math.max(0, Math.min(w - 1, caret.left - rim.left));
+      const center = Math.max(0, Math.min(w - 1, caret - rim.left));
       const dpr = canvas.width / w, mid = Math.floor(center * dpr);
       const reach = Math.ceil(8 * dpr), left = Math.max(0, mid - reach);
       const width = Math.min(canvas.width, mid + reach + 1) - left;
       const patch = ctx.getImageData(left, 0, width, canvas.height).data;
-      let found = false;
-      for (let delta = 0; delta <= reach && !found; delta += Math.max(1, Math.round(dpr))) {
+      for (let delta = 0; delta <= reach; delta += Math.max(1, Math.round(dpr))) {
         for (const x of delta ? [mid - delta, mid + delta] : [mid]) {
           if (x < left || x >= left + width) continue;
           for (let y = 0; y < canvas.height; y++) {
@@ -126,53 +154,31 @@ export function WinterSnowcapArt({ editor }: { editor: Editor | null }) {
               snowPuff(puffRef.current, u, y * h / canvas.height, 1, 'typing');
               lastPuff = now;
             }
-            found = true; break;
+            return;
           }
-          if (found) break;
         }
       }
     };
     const queueShed = () => {
       if (!inputFrame && !motion.matches && view.shown()) inputFrame = requestAnimationFrame(() => { inputFrame = 0; shed(); });
     };
-    const onInput = (event: Event) => {
-      const input = event as InputEvent;
-      if (!input.isComposing && input.inputType?.startsWith('insert')) queueShed();
-    };
-    const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
-      if (!transaction.docChanged) return;
-      const next = draftLength();
-      if (next > length && editor?.isFocused && !editor.view.composing) queueShed();
-      if (next !== length) updateTrail(next, next < length);
-      length = next;
-    };
-    const onCommit = (event: CompositionEvent) => { if (event.data) queueShed(); };
-    const pause = () => {
-      elapsed = nowAt(performance.now()); since = null; taps.length = 0; puffRef.current?.replaceChildren();
-      cancelAnimationFrame(inputFrame); inputFrame = 0;
-      cancelAnimationFrame(raf); raf = 0;
-      render(performance.now(), true);
-    };
-    const visibility = () => { if (!view.shown()) pause(); else start(); };
     const reduced = () => { if (motion.matches) { pause(); elapsed = SNOW_TOTAL_SECONDS; render(performance.now(), true); } else start(); };
-    const resize = new ResizeObserver(size); resize.observe(canvas);
-    editor?.on('transaction', onTransaction);
-    composer?.addEventListener('input', onInput, true);
-    composer?.addEventListener('compositionend', onCommit, true);
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
+    resize?.observe(canvas);
+    const unlisten = typing?.listen(queueShed);
     scope?.addEventListener('pointerdown', onTap, { passive:true, capture:true });
-    window.addEventListener('resize', size); motion.addEventListener('change', reduced);
+    const perch = canvas.parentElement?.parentElement;
+    perch?.addEventListener(WINTER_CAT_IMPACT, onCat);
+    motion.addEventListener('change', reduced);
     loadSnowAtlas().then(atlas => { if (!disposed) { painter = makeSnowPainter(atlas); size(); start(); } }).catch(e => { if (!disposed) console.warn('Unable to load snow rim', e); });
     return () => {
-      disposed = true; cancelAnimationFrame(raf); resize.disconnect();
-      editor?.off('transaction', onTransaction);
-      cancelAnimationFrame(inputFrame);
-      composer?.removeEventListener('input', onInput, true);
-      composer?.removeEventListener('compositionend', onCommit, true);
-      scope?.removeEventListener('pointerdown', onTap, true); window.removeEventListener('resize', size);
+      disposed = true; halt(); resize?.disconnect();
+      unlisten?.();
+      scope?.removeEventListener('pointerdown', onTap, true);
+      perch?.removeEventListener(WINTER_CAT_IMPACT, onCat);
       view.dispose(); motion.removeEventListener('change', reduced);
     };
-  }, [editor]);
-  return <><span className="winter-cap" aria-hidden="true"><canvas className="winter-cap-canvas" data-snow-source="reference-six" data-snow-clock="foreground" ref={ref} aria-hidden="true" />
-    <span ref={puffRef} className="winter-powder-air" aria-hidden="true" /></span>
-    <span className="winter-paw-trail" ref={trailRef} aria-hidden="true" /></>;
+  }, [typing]);
+  return <span className="winter-cap" aria-hidden="true"><canvas className="winter-cap-canvas" ref={ref} aria-hidden="true" />
+    <span ref={puffRef} className="winter-powder-air" aria-hidden="true" /></span>;
 }

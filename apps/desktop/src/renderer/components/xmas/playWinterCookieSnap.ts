@@ -5,7 +5,7 @@ export const COOKIE_SNAP_MS = 1400;
 
 const active = new WeakMap<Document, () => void>();
 
-export function finishCookieSnapIfComposerReplaced(button: HTMLButtonElement, fromHover: boolean) {
+export function finishCookieSnapIfComposerReplaced(button: HTMLButtonElement) {
   const doc = button.ownerDocument;
   const win = doc.defaultView;
   if (!win || doc.hidden) return;
@@ -46,10 +46,8 @@ export function finishCookieSnapIfComposerReplaced(button: HTMLButtonElement, fr
       if (active.get(doc) === cleanup) active.delete(doc);
     };
     const release = holdWinterFeedback(cleanup);
-    if (!fromHover) {
-      const timer = win.setTimeout(cleanup, COOKIE_SNAP_MS);
-      signal.addEventListener('abort', () => win.clearTimeout(timer), { once: true });
-    }
+    const timer = win.setTimeout(cleanup, COOKIE_SNAP_MS);
+    signal.addEventListener('abort', () => win.clearTimeout(timer), { once: true });
     active.set(doc, cleanup);
     doc.addEventListener('pointermove', (event) => {
       if (event.clientX < rect.left || event.clientX >= rect.right || event.clientY < rect.top || event.clientY >= rect.bottom) {

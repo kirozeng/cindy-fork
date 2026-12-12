@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -110,6 +110,15 @@ vi.mock('@/components/ui/slider', () => ({
 vi.mock('../FontFamilyPicker', () => ({ FontFamilyPicker: () => null, FontFamilyResetButton: () => null }));
 vi.mock('../LayoutResetControl', () => ({ LayoutResetControl: () => null }));
 
+async function chooseEffect(trigger: HTMLElement, optionName: string): Promise<void> {
+  Element.prototype.scrollIntoView = vi.fn();
+  fireEvent.click(trigger);
+  const option = await screen.findByRole('option', { name: optionName });
+  await act(async () => {
+    fireEvent.click(option);
+  });
+}
+
 describe('AppearanceSection accessibility', () => {
   it('opens the theme creation draft from the named theme action', async () => {
     themeCreation.navigate.mockClear();
@@ -165,9 +174,6 @@ describe('AppearanceSection accessibility', () => {
       wallpapers.getAllByRole('radio').map((option) => option.getAttribute('aria-label')),
     ).toEqual([
       'settings.appearance.wallpaper.options.none',
-      'settings.appearance.wallpaper.options.cindy-xmas-beat',
-      'settings.appearance.wallpaper.options.cindy-xmas-cuddle',
-      'settings.appearance.wallpaper.options.cindy-xmas-eve',
       'settings.appearance.wallpaper.options.cindy-whisper',
       'settings.appearance.wallpaper.options.cindy-night-glance',
       'settings.appearance.wallpaper.options.cindy-scarlet-stroll',
@@ -229,21 +235,42 @@ describe('AppearanceSection accessibility', () => {
     expect(screen.queryByText(/settings\.appearance\.singleVariant\..*Notice/)).toBeNull();
   });
 
-  it('renders and toggles the limited appearance switch', () => {
-    localStorage.removeItem('appearance.limitedAppearancePreference');
-    render(<AppearanceSection />);
+  it('chooses the seasonal interface effect from a dropdown', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12));
+    try {
+      localStorage.removeItem('appearance.limitedAppearancePreference');
+      render(<AppearanceSection />);
 
-    const toggle = screen.getByRole('switch', {
-      name: 'settings.appearance.limitedAppearance.toggleAria',
-    });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
+      const trigger = screen.getByRole('combobox', { name: 'settings.appearance.limitedAppearance.label' });
+      expect(trigger.textContent).toContain('settings.appearance.limitedAppearance.options.christmas');
+      const mascot = screen.getByRole('checkbox', { name: 'settings.appearance.limitedAppearance.mascot' });
+      expect((mascot as HTMLInputElement).checked).toBe(true);
+      fireEvent.click(mascot);
+      expect(localStorage.getItem('appearance.limitedAppearanceMascot')).toBe('off');
+      fireEvent.click(mascot);
+      expect(localStorage.getItem('appearance.limitedAppearanceMascot')).toBeNull();
 
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(localStorage.getItem('appearance.limitedAppearancePreference')).toBe('off');
+      await chooseEffect(trigger, 'settings.appearance.limitedAppearance.options.off');
+      await waitFor(() => expect(localStorage.getItem('appearance.limitedAppearancePreference')).toBe('off'));
+      expect(trigger.textContent).toContain('settings.appearance.limitedAppearance.options.off');
+      expect(screen.queryByRole('checkbox', { name: 'settings.appearance.limitedAppearance.mascot' })).toBeNull();
 
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(localStorage.getItem('appearance.limitedAppearancePreference')).toBeNull();
+      await chooseEffect(trigger, 'settings.appearance.limitedAppearance.options.christmas');
+      await waitFor(() => expect(localStorage.getItem('appearance.limitedAppearancePreference')).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hides the interface effect row when no effect is in season', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    try {
+      render(<AppearanceSection />);
+      expect(screen.queryByRole('combobox', { name: 'settings.appearance.limitedAppearance.label' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
