@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   _resetLimitedAppearancePreferenceForTests,
+  getLimitedAppearanceMascot,
   getLimitedAppearancePreference,
   resolveSeasonalLimitedAppearance,
   useActiveLimitedAppearance,
@@ -59,6 +60,28 @@ describe('useLimitedAppearancePreference', () => {
 
     expect(preference.result.current.preference).toBe('christmas');
     expect(mascot.result.current.shown).toBe(true);
+  });
+
+  it('rereads both preferences when the last subscriber returns', () => {
+    const first = renderHook(() => ({
+      preference: useLimitedAppearancePreference(),
+      mascot: useLimitedAppearanceMascot(),
+    }));
+    expect(first.result.current.preference.preference).toBe('christmas');
+    expect(first.result.current.mascot.shown).toBe(true);
+    first.unmount();
+
+    localStorage.setItem(KEY, 'off');
+    localStorage.setItem('appearance.limitedAppearanceMascot', 'off');
+
+    const second = renderHook(() => ({
+      preference: useLimitedAppearancePreference(),
+      mascot: useLimitedAppearanceMascot(),
+    }));
+    expect(second.result.current.preference.preference).toBe('off');
+    expect(second.result.current.mascot.shown).toBe(false);
+    expect(getLimitedAppearancePreference()).toBe('off');
+    expect(getLimitedAppearanceMascot()).toBe(false);
   });
 
   it('resolves seasonal theme by date and respects the user toggle', () => {

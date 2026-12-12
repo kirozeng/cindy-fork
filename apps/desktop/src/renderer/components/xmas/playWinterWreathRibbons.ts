@@ -31,7 +31,6 @@ const LAUNCH_RADIUS = 10.5;
 const DRAG = 5;
 const DRIFT_DOWN = 34;
 const SAMPLES = 16;
-const SWAY_MS = 880;
 
 const activeSways = new WeakMap<Element, Animation[]>();
 
@@ -82,28 +81,37 @@ function swayWreath(button: HTMLButtonElement) {
   const wreath = button.querySelector<HTMLElement>(".winter-send-art[data-winter-glyph='wreath'] > .ws-wreath");
   const bow = wreath?.querySelector<HTMLElement>('.ws-bow');
   if (!wreath || typeof wreath.animate !== 'function') return;
+  const styles = getComputedStyle(wreath);
+  const duration = parseMotionDuration(styles.getPropertyValue('--winter-wreath-sway-duration'));
+  const delay = parseMotionDuration(styles.getPropertyValue('--winter-wreath-bow-delay'));
+  const easing = styles.getPropertyValue('--motion-ease-move').trim() || 'linear';
   activeSways.get(wreath)?.forEach(animation => animation.cancel());
   const from = getComputedStyle(wreath).transform;
   const start = from && from !== 'none' ? from : 'rotate(0deg)';
   const sway = wreath.animate([
-    { transform: start, easing: 'cubic-bezier(.3, 0, .45, 1)' },
-    { transform: 'rotate(-13deg)', offset: 0.2, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-    { transform: 'rotate(9deg)', offset: 0.44, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-    { transform: 'rotate(-4.5deg)', offset: 0.66, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-    { transform: 'rotate(1.6deg)', offset: 0.84, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+    { transform: start, easing },
+    { transform: 'rotate(-13deg)', offset: 0.2, easing },
+    { transform: 'rotate(9deg)', offset: 0.44, easing },
+    { transform: 'rotate(-4.5deg)', offset: 0.66, easing },
+    { transform: 'rotate(1.6deg)', offset: 0.84, easing },
     { transform: 'rotate(0deg)' },
-  ], { duration: SWAY_MS });
+  ], { duration });
   const animations = [sway];
   if (bow) {
     animations.push(bow.animate([
-      { transform: 'rotate(0deg)', easing: 'cubic-bezier(.3, 0, .45, 1)' },
-      { transform: 'rotate(8deg)', offset: 0.28, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-      { transform: 'rotate(-5deg)', offset: 0.52, easing: 'cubic-bezier(.45, 0, .55, 1)' },
-      { transform: 'rotate(1.5deg)', offset: 0.76, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+      { transform: 'rotate(0deg)', easing },
+      { transform: 'rotate(8deg)', offset: 0.28, easing },
+      { transform: 'rotate(-5deg)', offset: 0.52, easing },
+      { transform: 'rotate(1.5deg)', offset: 0.76, easing },
       { transform: 'rotate(0deg)' },
-    ], { duration: SWAY_MS, delay: 50 }));
+    ], { duration, delay }));
   }
   activeSways.set(wreath, animations);
+}
+
+function parseMotionDuration(raw: string): number {
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) ? value : 0;
 }
 
 export function playWinterWreathRibbons(button: HTMLButtonElement) {
@@ -121,6 +129,11 @@ export function playWinterWreathRibbons(button: HTMLButtonElement) {
   layer.setAttribute('aria-hidden', 'true');
   Object.assign(layer.style, { left: `${left + width / 2}px`, top: `${top + height * 0.52}px` });
   doc.body.append(layer);
+  const styles = getComputedStyle(layer);
+  const flightMin = parseMotionDuration(styles.getPropertyValue('--winter-wreath-flight-min'));
+  const flightSpan = parseMotionDuration(styles.getPropertyValue('--winter-wreath-flight-span'));
+  const flightDelay = parseMotionDuration(styles.getPropertyValue('--winter-wreath-flight-delay'));
+  const flightEasing = styles.getPropertyValue('--motion-ease-move').trim() || 'linear';
 
   const turn = Math.random() * Math.PI * 2;
   let longest = 0;
@@ -132,12 +145,12 @@ export function playWinterWreathRibbons(button: HTMLButtonElement) {
     const speed = 45 + Math.random() ** 0.7 * 85;
     const spin = (Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 260);
     const size = kind === 'dot' ? 0.9 + Math.random() * 0.3 : 0.78 + Math.random() * 0.3;
-    const duration = 880 + Math.random() * 260;
+    const duration = flightMin + Math.random() * flightSpan;
     longest = Math.max(longest, duration);
     el.animate(flightFrames(kind, angle, speed, spin, size, Math.random() * Math.PI * 2, duration / 1000), {
       duration,
-      delay: Math.random() * 40,
-      easing: 'linear',
+      delay: Math.random() * flightDelay,
+      easing: flightEasing,
       fill: 'both',
     });
   });

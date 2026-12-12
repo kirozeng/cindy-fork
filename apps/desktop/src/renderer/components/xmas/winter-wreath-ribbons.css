@@ -1,3 +1,12 @@
+.winter-send-art[data-winter-glyph='wreath'],
+.ws-wreath-ribbons {
+  --winter-wreath-sway-duration: 880ms;
+  --winter-wreath-bow-delay: 50ms;
+  --winter-wreath-flight-min: 880ms;
+  --winter-wreath-flight-span: 260ms;
+  --winter-wreath-flight-delay: 40ms;
+}
+
 .winter-send-art[data-winter-glyph='wreath'] > .ws-wreath {
   inset: -1px;
 }

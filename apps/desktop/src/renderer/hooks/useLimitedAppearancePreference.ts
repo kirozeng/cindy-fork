@@ -18,6 +18,22 @@ function parsePreference(raw: string | null): LimitedAppearancePreference {
   return raw === 'off' || raw === 'christmas' ? raw : DEFAULT_PREFERENCE;
 }
 
+function readPreference(): LimitedAppearancePreference {
+  try {
+    return parsePreference(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return DEFAULT_PREFERENCE;
+  }
+}
+
+function readMascot(): boolean {
+  try {
+    return localStorage.getItem(MASCOT_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 export function resolveSeasonalLimitedAppearance(now: Date = new Date()): LimitedAppearanceTheme {
   const day = (now.getMonth() + 1) * 100 + now.getDate();
   const season = SEASONS.find(({ from, to }) => (from <= to ? day >= from && day <= to : day >= from || day <= to));
@@ -35,13 +51,7 @@ function emit(): void {
 }
 
 export function getLimitedAppearancePreference(): LimitedAppearancePreference {
-  if (preference === null) {
-    try {
-      preference = parsePreference(localStorage.getItem(STORAGE_KEY));
-    } catch {
-      preference = DEFAULT_PREFERENCE;
-    }
-  }
+  preference ??= readPreference();
   return preference;
 }
 
@@ -62,13 +72,7 @@ export function setLimitedAppearancePreference(next: LimitedAppearancePreference
 }
 
 export function getLimitedAppearanceMascot(): boolean {
-  if (mascot === null) {
-    try {
-      mascot = localStorage.getItem(MASCOT_KEY) !== 'off';
-    } catch {
-      mascot = true;
-    }
-  }
+  mascot ??= readMascot();
   return mascot;
 }
 
@@ -122,6 +126,8 @@ function stopWatching(): void {
 
 export function subscribeLimitedAppearance(listener: () => void): () => void {
   if (!listeners.size) {
+    preference = readPreference();
+    mascot = readMascot();
     seasonal = resolveSeasonalLimitedAppearance();
     refreshSeason();
     window.addEventListener('storage', onStorage);

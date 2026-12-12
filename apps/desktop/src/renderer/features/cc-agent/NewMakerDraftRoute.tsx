@@ -9564,7 +9564,7 @@ function NewMakerDraftForm({ composerKey: NEW_MAKER_DRAFT_KEY }: { composerKey: 
               <ThemeBrandLockup
                 theme={activeColorTheme}
                 testId="create-agent-brand-lockup"
-                className={cn('mb-3.5', christmasActive && !activeColorTheme?.brand?.logo && 'winter-brand-logo', isDraftNarrow && 'order-1')}
+                className={cn('mb-3.5', christmasActive && !activeColorTheme?.brand?.logo && !activeColorTheme?.decorations?.signature && 'winter-brand-logo', isDraftNarrow && 'order-1')}
               />
 
               <div

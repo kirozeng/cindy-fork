@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act, render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WinterMascot } from '../WinterMascot';
@@ -39,7 +38,7 @@ afterEach(() => {
 
 describe('WinterMascot', () => {
   it('interrupts the bored glance on input and waits a full idle cycle before napping', () => {
-    const { container } = render(<MemoryRouter><div><WinterMascot busy={false} /><input /></div></MemoryRouter>);
+    const { container } = render(<div><WinterMascot busy={false} /><input /></div>);
     const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
     vi.advanceTimersByTime(5_000);
     expect(cat.hasAttribute('data-bored')).toBe(true);
@@ -53,7 +52,7 @@ describe('WinterMascot', () => {
   });
 
   it('keeps the cat in hand when the task starts or stops mid-drag', () => {
-    const { container, rerender } = render(<MemoryRouter><div><WinterMascot busy={false} /></div></MemoryRouter>);
+    const { container, rerender } = render(<div><WinterMascot busy={false} /></div>);
     const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
 
     act(() => {
@@ -63,11 +62,11 @@ describe('WinterMascot', () => {
     });
     expect(cat.hasAttribute('data-held')).toBe(true);
 
-    rerender(<MemoryRouter><div><WinterMascot busy /></div></MemoryRouter>);
+    rerender(<div><WinterMascot busy /></div>);
     expect(cat.hasAttribute('data-held')).toBe(true);
     expect(cat.hasAttribute('data-task-start')).toBe(true);
 
-    rerender(<MemoryRouter><div><WinterMascot busy={false} /></div></MemoryRouter>);
+    rerender(<div><WinterMascot busy={false} /></div>);
     expect(cat.hasAttribute('data-task-done')).toBe(true);
     vi.advanceTimersByTime(12_000);
     expect(cat.hasAttribute('data-held')).toBe(true);
@@ -80,7 +79,7 @@ describe('WinterMascot', () => {
       caretLeft: () => 120,
       listen: (next: () => void) => { typed = next; return () => {}; },
     };
-    const { container } = render(<MemoryRouter><div><WinterMascot busy={false} typing={typing} /></div></MemoryRouter>);
+    const { container } = render(<div><WinterMascot busy={false} typing={typing} /></div>);
     const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
 
     act(() => typed?.());
@@ -92,7 +91,7 @@ describe('WinterMascot', () => {
   });
 
   it('listens when the pointer pauses near the cat', () => {
-    const { container } = render(<MemoryRouter><div><WinterMascot busy={false} /></div></MemoryRouter>);
+    const { container } = render(<div><WinterMascot busy={false} /></div>);
     const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
 
     act(() => {
@@ -105,7 +104,7 @@ describe('WinterMascot', () => {
   });
 
   it('opens the compact menu on the cat context menu', () => {
-    const { container } = render(<MemoryRouter><div><WinterMascot busy={false} /></div></MemoryRouter>);
+    const { container } = render(<div><WinterMascot busy={false} /></div>);
     const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
 
     act(() => {
@@ -116,5 +115,31 @@ describe('WinterMascot', () => {
     expect(document.body.textContent).toContain('settings.appearance.limitedAppearance.menu.hideMascot');
     expect(document.body.textContent).toContain('settings.appearance.limitedAppearance.menu.closeAll');
     expect(document.body.textContent).toContain('settings.appearance.limitedAppearance.menu.openSettings');
+  });
+
+  it('does not start idle animation while the native window is hidden', () => {
+    let setHidden: ((hidden: boolean) => void) | undefined;
+    Object.assign(window, {
+      electronAPI: {
+        onWindowHiddenChange: (listener: (hidden: boolean) => void) => {
+          setHidden = listener;
+          return () => {};
+        },
+      },
+    });
+    const { container, unmount } = render(<div><WinterMascot busy={false} /></div>);
+    const cat = container.querySelector<HTMLElement>('.winter-mascot')!;
+
+    act(() => setHidden?.(true));
+    vi.advanceTimersByTime(12_000);
+    expect(cat.hasAttribute('data-bored')).toBe(false);
+    expect(cat.hasAttribute('data-napping')).toBe(false);
+
+    act(() => setHidden?.(false));
+    vi.advanceTimersByTime(5_000);
+    expect(cat.hasAttribute('data-bored')).toBe(true);
+
+    unmount();
+    delete (window as unknown as { electronAPI?: unknown }).electronAPI;
   });
 });

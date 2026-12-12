@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   DropdownMenu,
@@ -7,6 +6,7 @@ import {
   DropdownMenuFixedAnchor,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
+import { isWindowHidden } from '@/lib/hiddenAnimationGate';
 import { useLimitedAppearanceMascot, useLimitedAppearancePreference } from '@/hooks/useLimitedAppearancePreference';
 import { WinterCatArt } from './WinterCatArt';
 import { watchWinterPerch } from './watchWinterPerch';
@@ -30,7 +30,6 @@ function captureWinterPointer(target: Element | null, pointerId: number): void {
 export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: WinterTyping | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const navigate = useNavigate();
   const { setPreference } = useLimitedAppearancePreference();
   const { setShown } = useLimitedAppearanceMascot();
   const { t } = useTranslation();
@@ -51,6 +50,8 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
     let layers = Array.from(el.querySelectorAll<SVGElement>('[data-depth]'));
     let pupils = Array.from(el.querySelectorAll<SVGEllipseElement>('.winter-pupil'));
     const reduced = winterReducedMotion(window);
+    let nativeHidden = false;
+    const hidden = () => document.hidden || nativeHidden || isWindowHidden();
     const pet = winterCatPet(el);
     function pose(t: number, x: number, y: number) {
       if (el && (!pupils[0]?.isConnected || !layers[0]?.isConnected)) {
@@ -108,12 +109,18 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       delete el.dataset.bored;
     };
     const scheduleNap = () => {
-      if (busyRef.current || statusVisible || napTimer !== undefined || el.matches('[data-napping], [data-carry]')) return;
+      if (hidden() || busyRef.current || statusVisible || napTimer !== undefined || el.matches('[data-napping], [data-carry]')) return;
       napTimer = window.setTimeout(() => {
+        napTimer = undefined;
+        if (hidden() || busyRef.current || statusVisible || el.matches('[data-napping], [data-carry]')) return;
         delete el.dataset.brushed;
         el.toggleAttribute('data-bored', true);
         napTimer = window.setTimeout(() => {
           napTimer = undefined;
+          if (hidden() || busyRef.current || statusVisible || el.matches('[data-napping], [data-carry]')) {
+            delete el.dataset.bored;
+            return;
+          }
           delete el.dataset.bored;
           pulse('yawn', 860);
           el.toggleAttribute('data-napping', true);
@@ -121,7 +128,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       }, 4_800);
     };
     const shakeSnow = () => {
-      if (reduced.matches || document.hidden || el.hasAttribute('data-no-room') || !headSnow || !powder) return;
+      if (reduced.matches || hidden() || el.hasAttribute('data-no-room') || !headSnow || !powder) return;
       if (Number(getComputedStyle(headSnow).opacity) <= .5) return;
       const shake = [0, -4, 3, -2, 1, 0].map(angle => ({ '--winter-pose': 'rotate(' + angle + 'deg)' }));
       if (perchArt && typeof perchArt.animate === 'function') perchArt.animate(shake, { duration: 340, easing: 'ease-in-out' });
@@ -137,17 +144,17 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
     const scheduleSnowCatch = () => {
       window.clearTimeout(snowTimer);
       snowTimer = undefined;
-      if (reduced.matches || document.hidden) return;
+      if (reduced.matches || hidden()) return;
       snowTimer = window.setTimeout(() => {
         snowTimer = undefined;
-        if (!reduced.matches && !document.hidden && !el.hasAttribute('data-no-room') && !el.matches('[data-carry], [data-napping]')) {
+        if (!reduced.matches && !hidden() && !el.hasAttribute('data-no-room') && !el.matches('[data-carry], [data-napping]')) {
           pulse('snow-catch', 920);
         }
         scheduleSnowCatch();
       }, 8_000 + Math.random() * 5_000);
     };
     const reactToTyping = () => {
-      if (document.hidden || reduced.matches || el.hasAttribute('data-no-room')) return;
+      if (hidden() || reduced.matches || el.hasAttribute('data-no-room')) return;
       wake();
       const caret = typing?.caretLeft();
       const previousPointer = pointer;
@@ -266,7 +273,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       }
       if (!press || e.pointerId !== press.id) return;
       const hit = press; press = null;
-      if (!el || document.hidden || guarded(e) || el.hasAttribute('data-no-room') || Math.hypot(e.clientX-hit.x,e.clientY-hit.y)>5) return;
+      if (!el || hidden() || guarded(e) || el.hasAttribute('data-no-room') || Math.hypot(e.clientX-hit.x,e.clientY-hit.y)>5) return;
       wake();
       const {clientX: x, clientY: y, pointerType: kind} = e;
       if (lastTap && lastTap.kind === kind && Math.hypot(x-lastTap.x,y-lastTap.y) <= 8) {
@@ -281,7 +288,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       }
       const pending = lastTap; clearTap(); pending?.single();
       const single = () => {
-        if (reduced.matches || document.hidden || el.hasAttribute('data-no-room')) return;
+        if (reduced.matches || hidden() || el.hasAttribute('data-no-room')) return;
         if (hit.ear) {
           if (!el.dataset.feather) stopPlay();
           stopEar(); el.dataset.petted = hit.ear;
@@ -312,7 +319,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
       const nearby = x >= -.7 && x <= 1.7 && y >= -.7 && y <= 1.5;
       if (e.type === 'pointerdown') {
-        if (e.button !== 0 || !e.isPrimary || !inside || guarded(e) || document.hidden) return;
+        if (e.button !== 0 || !e.isPrimary || !inside || guarded(e) || hidden()) return;
         press = { id:e.pointerId, x:e.clientX, y:e.clientY, ear:earAt(e) };
         lure.reset(); wake(); return;
       }
@@ -323,7 +330,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       if (carry.busy()) return;
       if (inside) wake();
       const target = e.target instanceof Element ? e.target : null;
-      const canPlay = !thought && !reduced.matches && e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons && !document.hidden &&
+      const canPlay = !thought && !reduced.matches && e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons && !hidden() &&
         !target?.closest('input,textarea,[contenteditable="true"],button,[role="button"],[data-running-status-label]');
       if (canPlay) {
         if (lure.move(e.clientX - b.left - b.width / 2, e.clientY - b.top, performance.now())) wake();
@@ -332,7 +339,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       if (nearby && !thought && !reduced.matches && e.pointerType === 'mouse' && !e.buttons && !target?.closest('input,textarea,[contenteditable="true"],button,[role="button"],[data-running-status-label]')) {
         el.dataset.listen = e.clientX < b.left + b.width / 2 ? 'left' : 'right';
         listenTimer = window.setTimeout(() => {
-          if (!document.hidden && !el.hasAttribute('data-napping')) pulse('listening', 760);
+          if (!hidden() && !el.hasAttribute('data-napping')) pulse('listening', 760);
         }, 260);
       } else {
         delete el.dataset.listen;
@@ -345,7 +352,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       if (!thought) aim(b);
     };
     const queueFollow = (e: PointerEvent) => {
-      if (el.hasAttribute('data-no-room') || document.hidden) return;
+      if (el.hasAttribute('data-no-room') || hidden()) return;
       if (carry.held()) { carry.point(e.clientX, e.clientY); return; }
       if (reduced.matches) return;
       lastMove = e;
@@ -359,7 +366,16 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
     document.addEventListener('dragstart', holdSelection);
     document.addEventListener('pointermove', queueFollow, { passive: true });
     document.documentElement.addEventListener('pointerleave', reset);
-    const onVisibility = () => { reset(); scheduleSnowCatch(); };
+    const onVisibility = () => {
+      reset();
+      cancelNap();
+      if (!hidden()) scheduleNap();
+      scheduleSnowCatch();
+    };
+    const offNativeVisibility = window.electronAPI?.onWindowHiddenChange?.((nextHidden) => {
+      nativeHidden = nextHidden;
+      onVisibility();
+    });
     document.addEventListener('visibilitychange', onVisibility);
     const onReducedChange = () => { reset(); scheduleSnowCatch(); };
     window.addEventListener('blur', reset); reduced.addEventListener('change', onReducedChange);
@@ -378,6 +394,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
       document.removeEventListener('dragstart', holdSelection);
       cancelAnimationFrame(moveFrame); document.removeEventListener('pointermove', queueFollow); document.documentElement.removeEventListener('pointerleave', reset);
       window.removeEventListener('blur', reset); reduced.removeEventListener('change', onReducedChange);
+      offNativeVisibility?.();
     };
   }, [typing, waitingLabel, workingLabel]);
   const onContextMenu = (event: ReactMouseEvent<HTMLElement>) => {
@@ -413,7 +430,7 @@ export function WinterMascot({ busy, typing = null }: { busy: boolean; typing?: 
           <DropdownMenuItem onSelect={() => { closeMenu(); setPreference('off'); }}>
             {t('settings.appearance.limitedAppearance.menu.closeAll')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { closeMenu(); navigate('/settings?tab=appearance'); }}>
+          <DropdownMenuItem onSelect={() => { closeMenu(); window.location.hash = '#/settings?tab=appearance'; }}>
             {t('settings.appearance.limitedAppearance.menu.openSettings')}
           </DropdownMenuItem>
         </DropdownMenuContent>
